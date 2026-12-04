@@ -1,5 +1,6 @@
-let color;
+import { canLandHere } from "./board_rules.js";
 
+let color;
 
 export function isValidMove(row, col, t_row, t_col, piece, board_state) {
   switch (true) {
@@ -181,21 +182,8 @@ function checkRookMove(row, col, t_row, t_col, piece, board_state) {
     }
   }
 
-  //if it is an empty square, move
-  if (board_state[t_row][t_col] === "  ") {
-    console.log(true);
-    return true;
-  }
-
-  //check if the piece is a different color and capture
-  let color = piece.slice(0,1);
-  if ((color !== (board_state[t_row][t_col]?.[0] ?? false)) &&
-      (board_state[t_row][t_col] !== "  ") &&
-      (board_state[t_row][t_col] !== null)) {
-    return true;
-  }
-
-  return false;
+  //check if the piece can land on the target square
+  return canLandHere(board_state, t_row, t_col, piece);
 }
 
 function checkBishopMove(row, col, t_row, t_col, piece, board_state) {
@@ -232,20 +220,8 @@ function checkBishopMove(row, col, t_row, t_col, piece, board_state) {
     c += colDirection;
   }
 
-  // Check if the target square is valid
-  if (board_state[t_row][t_col] === "  ") {
-    console.log(true);
-    return true;
-  }
-
-  //check if the piece is a different color for capture
-  color = piece.slice(0,1);
-  if ((color !== (board_state[t_row][t_col]?.[0] ?? null)) &&
-      (board_state[t_row][t_col] !== "  ") &&
-      (board_state[t_row][t_col] !== null)) {
-    return true;
-  }
-  return false;
+  //check if the piece can land on the target square
+  return canLandHere(board_state, t_row, t_col, piece);
 }
 
 function checkKnightMove(row, col, t_row, t_col, piece, board_state) {
@@ -262,27 +238,27 @@ function checkKnightMove(row, col, t_row, t_col, piece, board_state) {
   ];
 
   let possKnightMove = [t_row - row, t_col - col];
-  color = piece.slice(0,1);
 
-  //checks for valid knights moves (first two if checks)...then it checks if it is an valid square to move to
-  for(let item = 0; item < knightMoves.length; item++) {
-    if ((possKnightMove[0] === knightMoves[item][0]) && 
-        (possKnightMove[1] === knightMoves[item][1]) &&
-        (board_state[t_row][t_col] !== null) &&
-        (color !== (board_state[t_row][t_col]?.[0] ?? null))) {
-      return true;
+  //checks if the move matches one of the knight moves
+  for (let item = 0; item < knightMoves.length; item++) {
+    if (
+      possKnightMove[0] === knightMoves[item][0] &&
+      possKnightMove[1] === knightMoves[item][1]
+    ) {
+      //check if the piece can land on the target square
+      return canLandHere(board_state, t_row, t_col, piece);
     }
-  }   
+  }
 
   return false;
 }
 
 function checkQueenMove(row, col, t_row, t_col, piece, board_state) {
-
-  checkBishopMove(row, col, t_row, t_col, piece, board_state);
-  checkRookMove(row, col, t_row, t_col, piece, board_state);
-
-  return (checkBishopMove(row, col, t_row, t_col, piece, board_state) || checkRookMove(row, col, t_row, t_col, piece, board_state));
+  //queen moves like a bishop or a rook
+  return (
+    checkBishopMove(row, col, t_row, t_col, piece, board_state) ||
+    checkRookMove(row, col, t_row, t_col, piece, board_state)
+  );
 }
 
 function checkKingMove(row, col, t_row, t_col, piece, board_state) {
@@ -307,24 +283,8 @@ function checkKingMove(row, col, t_row, t_col, piece, board_state) {
     return false;
   }
 
-  // Check if the target square is valid
-  if (
-    board_state[t_row]?.[t_col] === "  " || // Empty square
-    (board_state[row][col].startsWith("w") && board_state[t_row]?.[t_col]?.startsWith("b")) || // Opponent's piece
-    (board_state[row][col].startsWith("b") && board_state[t_row]?.[t_col]?.startsWith("w"))
-  ) {
-    return true;
-  }
-
-  //check if the piece is a different color for capture
-  color = piece.slice(0,1);
-  if ((color !== (board_state[t_row][t_col]?.[0] ?? null)) &&
-      (board_state[t_row][t_col] !== "  ") &&
-      (board_state[t_row][t_col] !== null))  {
-    return true;
-  }
-
-  return false;
+  //check if the piece can land on the target square
+  return canLandHere(board_state, t_row, t_col, piece);
 }
 
 /*
