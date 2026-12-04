@@ -18,7 +18,7 @@ export function renderBoard(size, layout) {
 
   console.log(protocol, host);
 
-  const ws = protocol === "http:"
+  const ws = (protocol === "http:")
     ? new WebSocket(`ws://${host}`)
     : new WebSocket(`wss://${host}`);
 
