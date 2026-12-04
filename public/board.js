@@ -10,10 +10,7 @@ import { isValidMove, isPawnPromotion } from "./pieces.js";
 export function renderBoard(size, layout) {
   const board = document.getElementById("chessboard");
   let selectedSquare = null;
-  let selectedPiece = null; // Track the currently selected piece
-  let target_square = null;
-  let piece = null;
-  let board_state = null;
+  let dragged = null; // the piece being dragged: { row, col, piece }
   let currentTurn = "w";
   let hasMovedPiece = false;
   let hasMovedSquare = false;
@@ -21,8 +18,6 @@ export function renderBoard(size, layout) {
   //server stuff
   const protocol = location.protocol;
   const host = location.host;
-
-  console.log(protocol, host);
 
   const ws = (protocol === "http:")
     ? new WebSocket(`ws://${host}`)
@@ -106,62 +101,22 @@ export function renderBoard(size, layout) {
             pieceElement.draggable = true; // Make the piece draggable
 
             pieceElement.addEventListener("dragstart", () => {
-              piece = boardMap[key].piece;
+              dragged = { row, col, piece: boardMap[key].piece };
             });
 
+            //clear the dragged piece if it was dropped somewhere that isn't a square
             pieceElement.addEventListener("dragend", () => {
-              board_state = convertBoardto2D(boardMap);
-
-              //turn logic
-              if (hasMovedPiece) return; //don't allow player to move two piees
-              if (!piece.startsWith(currentTurn)) return; //only allow the player of the same color to move the piece
-
-              //move logic
-              if (
-                isValidMove(
-                  row,
-                  col,
-                  target_square.row,
-                  target_square.col,
-                  piece,
-                  board_state,
-                )
-              ) {
-                if (
-                  isPawnPromotion(target_square.row, piece) &&
-                  (piece === "wp" || piece === "bp")
-                ) {
-                  let color = piece.slice(0, 1);
-
-                  boardMap[`${row},${col}`].piece = null;
-                  boardMap[`${target_square.row},${target_square.col}`].piece =
-                    `${color}q`;
-
-                  render();
-                  endTurnIfDone();
-                } else {
-                  boardMap[`${row},${col}`].piece = null;
-                  boardMap[`${target_square.row},${target_square.col}`].piece =
-                    piece;
-                }
-
-                hasMovedPiece = true;
-                endTurnIfDone();
-                render();
-
-                //stop if the game is over
-                const winner = checkWin(boardMap);
-                if (winner) {
-                  alert(winner === "w" ? "White wins!" : "Black wins!");
-                  return;
-                }
-              }
+              dragged = null;
             });
           }
 
           square.addEventListener("dragover", (e) => {
             e.preventDefault(); // Allow dropping
-            target_square = { row, col };
+          });
+
+          square.addEventListener("drop", (e) => {
+            e.preventDefault(); // stop the browser from opening the image
+            handlePieceDrop(row, col);
           });
 
           square.onmousedown = () => {
@@ -182,6 +137,44 @@ export function renderBoard(size, layout) {
 
         board.appendChild(square);
       }
+    }
+  }
+
+  //called when a dragged piece is dropped on a square
+  function handlePieceDrop(t_row, t_col) {
+    if (!dragged) return; //nothing from the board is being dragged
+
+    const { row, col, piece } = dragged;
+    dragged = null;
+
+    //dropped back on the square it started on
+    if (row === t_row && col === t_col) return;
+
+    //turn logic
+    if (hasMovedPiece) return; //don't allow player to move two pieces
+    if (!piece.startsWith(currentTurn)) return; //only allow the player of the same color to move the piece
+
+    //move logic
+    const board_state = convertBoardto2D(boardMap);
+    if (!isValidMove(row, col, t_row, t_col, piece, board_state)) return;
+
+    //pawns that reach the last row become a queen
+    let new_piece = piece;
+    if (piece.endsWith("p") && isPawnPromotion(t_row, piece)) {
+      new_piece = `${piece.slice(0, 1)}q`;
+    }
+
+    boardMap[`${row},${col}`].piece = null;
+    boardMap[`${t_row},${t_col}`].piece = new_piece;
+
+    hasMovedPiece = true;
+    endTurnIfDone();
+    render();
+
+    //stop if the game is over
+    const winner = checkWin(boardMap);
+    if (winner) {
+      alert(winner === "w" ? "White wins!" : "Black wins!");
     }
   }
 

@@ -1,7 +1,5 @@
 import { canLandHere } from "./board_rules.js";
 
-let color;
-
 export function isValidMove(row, col, t_row, t_col, piece, board_state) {
   switch (true) {
     case piece.endsWith("p"):
@@ -47,13 +45,13 @@ export function isValidMove(row, col, t_row, t_col, piece, board_state) {
       }
 
     default:
-      console.log("unknown piece");
+      return false;
   }
 }
 
 //function for checking if promotion is valid
 export function isPawnPromotion(t_row, piece) {
-  color = piece.slice(0,1);
+  let color = piece.slice(0, 1);
   if ((t_row === 4 && color === 'b') || (t_row === 11 && color === 'w')) {
     return true;
   }
@@ -67,17 +65,13 @@ function checkPawnMove(row, col, t_row, t_col, piece, board_state) {
   let current_row = piece.startsWith("w") ? 1 : -1;
   let color = board_state[row][col]?.[0];
 
-  //normal move front or back
+  //normal move one square forward or back, pawns can't capture straight so the target has to be empty
   if (
     (row - t_row === -1 || row - t_row === 1) &&
     col === t_col &&
-    board_state[t_row][t_col] !== null &&
-    (color !== (board_state[t_row][t_col]?.[0] ?? false))
+    board_state[t_row][t_col] === "  "
   ) {
-    if (board_state[row + direction][col] === "  ") {
-      console.log(true);
-      return true;
-    }
+    return true;
   }
 
   //2 forward first move
@@ -98,13 +92,11 @@ function checkPawnMove(row, col, t_row, t_col, piece, board_state) {
     while (true) {
       //checks if exceeding bounds of board
       if (row + current_row >= size || row + current_row < 0) {
-        console.log("exceeding board bounds");
         break;
       }
 
       //check if square in front is null
       if (board_state[row + current_row][col] === null) {
-        console.log(board_state[row + current_row][col]);
         if (current_row < 0) {
           current_row--;
         }
@@ -120,7 +112,6 @@ function checkPawnMove(row, col, t_row, t_col, piece, board_state) {
         t_row == row + current_row &&
         t_col === col
       ) {
-        console.log("valid pawn move with null in front")
         return true;
       }
 
@@ -139,18 +130,15 @@ function checkPawnMove(row, col, t_row, t_col, piece, board_state) {
     (board_state[t_row][t_col] !== "  ") &&
     ((color !== (board_state[t_row][t_col]?.[0] ?? false)))
   ) {
-    console.log("this is a pawn capture");
     return true;
   }
 
-  console.log(false);
   return false;
 }
 
 function checkRookMove(row, col, t_row, t_col, piece, board_state) {
   //make sure that the target row/col match current row/col
   if (row !== t_row && col !== t_col) {
-    console.log(false);
     return false;
   }
 
@@ -162,7 +150,6 @@ function checkRookMove(row, col, t_row, t_col, piece, board_state) {
         if (board_state[row][c] === null) {
           continue;
         }
-        console.log(`Path blocked at (${row}, ${c})`);
         return false;
       }
     }
@@ -176,7 +163,6 @@ function checkRookMove(row, col, t_row, t_col, piece, board_state) {
         if (board_state[r][col] === null) {
           continue;
         }
-        console.log(`Path blocked at (${r}, ${col})`);
         return false; // Path is blocked
       }
     }
@@ -189,7 +175,6 @@ function checkRookMove(row, col, t_row, t_col, piece, board_state) {
 function checkBishopMove(row, col, t_row, t_col, piece, board_state) {
   // Check if the move is diagonal
   if (Math.abs(row - t_row) !== Math.abs(col - t_col)) {
-    console.log(false);
     return false;
   }
 
@@ -200,7 +185,6 @@ function checkBishopMove(row, col, t_row, t_col, piece, board_state) {
   // Check all squares along the diagonal path
   let r = row + rowDirection;
   let c = col + colDirection;
-  console.log("This is r, c, and board_state[r][c]: ", r, c, board_state[r][c]);
 
   if (row === t_row && col === t_col) return false;
   while (r !== t_row || c !== t_col) {
@@ -212,7 +196,6 @@ function checkBishopMove(row, col, t_row, t_col, piece, board_state) {
     }
 
     if (board_state[r][c] !== "  ") {
-      console.log(`Path blocked at (${r}, ${c})`);
       return false; // Path is blocked
     }
 

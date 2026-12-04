@@ -7,17 +7,20 @@ export function convertBoardto2D(boardMap) {
     for (let j = 0; j < boardSize; j++) {
       let key = `${i},${j}`;
 
+      //no square here
       if (!boardMap[key].active) {
         row.push(null);
         continue;
       }
-      if (boardMap[key].active && !boardMap[key].piece) {
+
+      //empty square
+      if (!boardMap[key].piece) {
         row.push("  ");
         continue;
       }
-      if (boardMap[key].active && boardMap[key].piece) {
-        row.push(boardMap[key].piece);
-      }
+
+      //square with a piece on it
+      row.push(boardMap[key].piece);
     }
     board.push(row);
   }
