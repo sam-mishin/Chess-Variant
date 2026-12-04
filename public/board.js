@@ -1,4 +1,10 @@
-import { convertBoardto2D } from "./board_rules.js";
+import {
+  convertBoardto2D,
+  checkWin,
+  canBeMoved,
+  moveSquareOnCopy,
+  isBoardConnected,
+} from "./board_rules.js";
 import { isValidMove, isPawnPromotion } from "./pieces.js";
 
 export function renderBoard(size, layout) {
@@ -143,7 +149,12 @@ export function renderBoard(size, layout) {
                 endTurnIfDone();
                 render();
 
-                if (checkWin()) return; // stop if the game is over
+                //stop if the game is over
+                const winner = checkWin(boardMap);
+                if (winner) {
+                  alert(winner === "w" ? "White wins!" : "Black wins!");
+                  return;
+                }
               }
             });
           }
@@ -183,90 +194,6 @@ export function renderBoard(size, layout) {
     }
   }
 
-  function checkWin() {
-    let hasWhiteKing = false;
-    let hasBlackKing = false;
-
-    for (let key in boardMap) {
-      const piece = boardMap[key].piece;
-      if (piece === "wk") hasWhiteKing = true;
-      if (piece === "bk") hasBlackKing = true;
-    }
-
-    if (!hasWhiteKing) {
-      alert("Black wins!");
-      return true;
-    }
-    if (!hasBlackKing) {
-      alert("White wins!");
-      return true;
-    }
-
-    return false;
-  }
-
-  // Check if a square has at least one open side
-  function canBeMoved(row, col) {
-    const directions = [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ];
-
-    let has_open_side = directions.some(([dr, dc]) => {
-      const newRow = row + dr;
-      const newCol = col + dc;
-
-      // Check if the new position is within bounds
-      if (newRow < 0 || newRow >= size || newCol < 0 || newCol >= size) {
-        return false;
-      }
-
-      return !boardMap[`${newRow},${newCol}`]?.active;
-    });
-
-    let is_connected_to_board = directions.some(([dr, dc]) => {
-      const newRow = row + dr;
-      const newCol = col + dc;
-
-      // Check if the new position is within bounds
-      if (newRow < 0 || newRow >= size || newCol < 0 || newCol >= size) {
-        return false;
-      }
-
-      return boardMap[`${newRow},${newCol}`]?.active;
-    });
-
-    let occupied_by_piece =
-      !boardMap[`${row},${col}`].piece && boardMap[`${row},${col}`].active;
-
-    return has_open_side && is_connected_to_board && occupied_by_piece;
-  }
-
-  function isValidAttachPoint(row, col) {
-    const directions = [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ];
-
-    let adjacent_square = directions.some(([dr, dc]) => {
-      const newRow = row + dr;
-      const newCol = col + dc;
-
-      // Check if the new position is within bounds
-      if (newRow < 0 || newRow >= size || newCol < 0 || newCol >= size) {
-        return false;
-      }
-
-      return boardMap[`${newRow},${newCol}`]?.active;
-    });
-
-    return adjacent_square;
-  }
-
   function squareHandleMouseDown(row, col) {
     if (!boardMap[`${row},${col}`]) return;
 
@@ -274,7 +201,7 @@ export function renderBoard(size, layout) {
       // Deselect
       selectedSquare = null;
     } else {
-      if (!canBeMoved(row, col)) return;
+      if (!canBeMoved(boardMap, row, col)) return;
       selectedSquare = { row, col };
     }
 
@@ -292,11 +219,14 @@ export function renderBoard(size, layout) {
 
     // make sure that a new square isn't being spawned in
     if (old_row !== new_row || old_col !== new_col) {
+      //try the move on a copy first so the real board isn't changed
+      const boardAfterMove = moveSquareOnCopy(boardMap, old_row, old_col, new_row, new_col);
+
       //make sure that squares cannot disappear or appear; new row/col has to be active: false and old row/col has to be active:true
       if (
         !boardMap[`${new_row},${new_col}`].active &&
         boardMap[`${old_row},${old_col}`].active &&
-        isValidAttachPoint(new_row, new_col)
+        isBoardConnected(boardAfterMove)
       ) {
         boardMap[`${old_row},${old_col}`] = {
           piece: null,
